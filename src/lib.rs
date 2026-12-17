@@ -510,7 +510,7 @@ pub mod __private {
 #[macro_export]
 macro_rules! __do_submit {
     (used={ $($used:tt)+ } $($value:tt)*) => {
-        #[allow(non_upper_case_globals)]
+        #[allow(non_upper_case_globals, unexpected_cfgs)]
         const _: () = {
             static __INVENTORY: $crate::Node = $crate::Node {
                 value: &{ $($value)* },
