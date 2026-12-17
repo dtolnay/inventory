@@ -531,6 +531,7 @@ macro_rules! __do_submit {
             // Why .CRT$XCU on Windows? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
             // 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
             $($used)+
+            #[allow(unexpected_cfgs)]
             #[cfg_attr(
                 all(
                     not(target_family = "wasm"),
