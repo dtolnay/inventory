@@ -510,7 +510,7 @@ pub mod __private {
 #[macro_export]
 macro_rules! __do_submit {
     (used={ $($used:tt)+ } $($value:tt)*) => {
-        #[allow(non_upper_case_globals)]
+        #[allow(non_upper_case_globals, unexpected_cfgs)]
         const _: () = {
             static __INVENTORY: $crate::Node = $crate::Node {
                 value: &{ $($value)* },
@@ -531,7 +531,6 @@ macro_rules! __do_submit {
             // Why .CRT$XCU on Windows? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
             // 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
             $($used)+
-            #[allow(unexpected_cfgs)]
             #[cfg_attr(
                 all(
                     not(target_family = "wasm"),
