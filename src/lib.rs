@@ -520,7 +520,7 @@ macro_rules! __do_submit {
                 unsafe { $crate::ErasedNode::submit(__INVENTORY.value, &__INVENTORY) }
             }
 
-            $crate::__submit_ctor! { $($used)+ }
+            $crate::__do_submit_ctor! { $($used)+ }
         };
     };
 
@@ -540,19 +540,6 @@ macro_rules! __do_submit {
 }
 
 // Not public API.
-//
-// Constructor sections are selected while compiling this crate so that
-// `submit!` expansions never mention `target_os = "qnx"` or
-// `#[allow(unexpected_cfgs)]`. Macro expansions are checked against the
-// destination crate's `unexpected_cfgs`, and compilers older than 1.98 do not
-// recognize `qnx`.
-//
-// Linux/ELF: https://www.exploit-db.com/papers/13234
-//
-// macOS: https://blog.timac.org/2016/0716-constructor-and-destructor-attributes/
-//
-// Why .CRT$XCU on Windows? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
-// 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
 #[cfg(all(
     not(target_family = "wasm"),
     any(
@@ -573,19 +560,21 @@ macro_rules! __do_submit {
 ))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
+        // Linux/ELF: https://www.exploit-db.com/papers/13234
         $($used)+
         #[link_section = ".init_array"]
         static __CTOR: unsafe extern "C" fn() = __ctor;
     };
 }
 
+// Not public API.
 #[cfg(target_family = "wasm")]
 #[rustversion::any(all(stable, since(1.85)), since(2024-12-18))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         #[link_section = ".init_array"]
@@ -593,44 +582,47 @@ macro_rules! __submit_ctor {
     };
 }
 
+// Not public API.
 #[cfg(target_family = "wasm")]
 #[rustversion::not(any(all(stable, since(1.85)), since(2024-12-18)))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         static __CTOR: unsafe extern "C" fn() = __ctor;
     };
 }
 
+// Not public API.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
+        // https://blog.timac.org/2016/0716-constructor-and-destructor-attributes/
         $($used)+
         #[link_section = "__DATA,__mod_init_func,mod_init_funcs"]
         static __CTOR: unsafe extern "C" fn() = __ctor;
     };
 }
 
+// Not public API.
 #[cfg(windows)]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
+        // Why .CRT$XCU? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
+        // 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
         $($used)+
         #[link_section = ".CRT$XCU"]
         static __CTOR: unsafe extern "C" fn() = __ctor;
     };
 }
 
+// Not public API.
 #[cfg(not(any(
-    target_family = "wasm",
-    windows,
-    target_os = "macos",
-    target_os = "ios",
     target_os = "linux",
     target_os = "android",
     target_os = "dragonfly",
@@ -644,10 +636,14 @@ macro_rules! __submit_ctor {
     target_os = "redox",
     target_os = "vxworks",
     target_os = "none",
+    target_family = "wasm",
+    target_os = "macos",
+    target_os = "ios",
+    windows,
 )))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         static __CTOR: unsafe extern "C" fn() = __ctor;
