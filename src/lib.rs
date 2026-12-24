@@ -540,13 +540,6 @@ macro_rules! __do_submit {
 }
 
 // Not public API.
-//
-// Linux/ELF: https://www.exploit-db.com/papers/13234
-//
-// macOS: https://blog.timac.org/2016/0716-constructor-and-destructor-attributes/
-//
-// Why .CRT$XCU on Windows? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
-// 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
 #[cfg(all(
     not(target_family = "wasm"),
     any(
@@ -569,6 +562,7 @@ macro_rules! __do_submit {
 #[macro_export]
 macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
+        // Linux/ELF: https://www.exploit-db.com/papers/13234
         $($used)+
         #[link_section = ".init_array"]
         static __CTOR: unsafe extern "C" fn() = __ctor;
@@ -603,6 +597,7 @@ macro_rules! __do_submit_ctor {
 #[macro_export]
 macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
+        // https://blog.timac.org/2016/0716-constructor-and-destructor-attributes/
         $($used)+
         #[link_section = "__DATA,__mod_init_func,mod_init_funcs"]
         static __CTOR: unsafe extern "C" fn() = __ctor;
@@ -614,6 +609,8 @@ macro_rules! __do_submit_ctor {
 #[macro_export]
 macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
+        // Why .CRT$XCU? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
+        // 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
         $($used)+
         #[link_section = ".CRT$XCU"]
         static __CTOR: unsafe extern "C" fn() = __ctor;
