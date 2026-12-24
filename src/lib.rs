@@ -520,7 +520,7 @@ macro_rules! __do_submit {
                 unsafe { $crate::ErasedNode::submit(__INVENTORY.value, &__INVENTORY) }
             }
 
-            $crate::__submit_ctor! { $($used)+ }
+            $crate::__do_submit_ctor! { $($used)+ }
         };
     };
 
@@ -540,12 +540,6 @@ macro_rules! __do_submit {
 }
 
 // Not public API.
-//
-// Constructor sections are selected while compiling this crate so that
-// `submit!` expansions never mention `target_os = "qnx"` or
-// `#[allow(unexpected_cfgs)]`. Macro expansions are checked against the
-// destination crate's `unexpected_cfgs`, and compilers older than 1.98 do not
-// recognize `qnx`.
 //
 // Linux/ELF: https://www.exploit-db.com/papers/13234
 //
@@ -573,7 +567,7 @@ macro_rules! __do_submit {
 ))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         #[link_section = ".init_array"]
@@ -585,7 +579,7 @@ macro_rules! __submit_ctor {
 #[rustversion::any(all(stable, since(1.85)), since(2024-12-18))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         #[link_section = ".init_array"]
@@ -597,7 +591,7 @@ macro_rules! __submit_ctor {
 #[rustversion::not(any(all(stable, since(1.85)), since(2024-12-18)))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         static __CTOR: unsafe extern "C" fn() = __ctor;
@@ -607,7 +601,7 @@ macro_rules! __submit_ctor {
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         #[link_section = "__DATA,__mod_init_func,mod_init_funcs"]
@@ -618,7 +612,7 @@ macro_rules! __submit_ctor {
 #[cfg(windows)]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         #[link_section = ".CRT$XCU"]
@@ -647,7 +641,7 @@ macro_rules! __submit_ctor {
 )))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! __submit_ctor {
+macro_rules! __do_submit_ctor {
     ($($used:tt)+) => {
         $($used)+
         static __CTOR: unsafe extern "C" fn() = __ctor;
