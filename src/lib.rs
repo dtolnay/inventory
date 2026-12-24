@@ -489,10 +489,6 @@ pub mod __private {
     #[doc(hidden)]
     pub use core::option::Option;
 
-    #[cfg(target_family = "wasm")]
-    #[doc(hidden)]
-    pub use rustversion::attr;
-
     // Type alias to sidestep clippy::disallowed_types in downstream projects
     // that use Loom.
     #[doc(hidden)]
@@ -524,50 +520,7 @@ macro_rules! __do_submit {
                 unsafe { $crate::ErasedNode::submit(__INVENTORY.value, &__INVENTORY) }
             }
 
-            #[allow(unexpected_cfgs)]
-            const _: () = {
-                // Linux/ELF: https://www.exploit-db.com/papers/13234
-                //
-                // macOS: https://blog.timac.org/2016/0716-constructor-and-destructor-attributes/
-                //
-                // Why .CRT$XCU on Windows? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
-                // 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
-                $($used)+
-                #[cfg_attr(
-                    all(
-                        not(target_family = "wasm"),
-                        any(
-                            target_os = "linux",
-                            target_os = "android",
-                            target_os = "dragonfly",
-                            target_os = "freebsd",
-                            target_os = "haiku",
-                            target_os = "illumos",
-                            target_os = "netbsd",
-                            target_os = "nto",
-                            target_os = "qnx",
-                            target_os = "openbsd",
-                            target_os = "redox",
-                            target_os = "vxworks",
-                            target_os = "none",
-                        )
-                    ),
-                    link_section = ".init_array",
-                )]
-                #[cfg_attr(
-                    target_family = "wasm",
-                    $crate::__private::attr(
-                        any(all(stable, since(1.85)), since(2024-12-18)),
-                        link_section = ".init_array",
-                    ),
-                )]
-                #[cfg_attr(
-                    any(target_os = "macos", target_os = "ios"),
-                    link_section = "__DATA,__mod_init_func,mod_init_funcs",
-                )]
-                #[cfg_attr(windows, link_section = ".CRT$XCU")]
-                static __CTOR: unsafe extern "C" fn() = __ctor;
-            };
+            $crate::__submit_ctor! { $($used)+ }
         };
     };
 
@@ -583,5 +536,120 @@ macro_rules! __do_submit {
             used={ #[used] }
             $($value)*
         }
+    };
+}
+
+// Not public API.
+//
+// Constructor sections are selected while compiling this crate so that
+// `submit!` expansions never mention `target_os = "qnx"` or
+// `#[allow(unexpected_cfgs)]`. Macro expansions are checked against the
+// destination crate's `unexpected_cfgs`, and compilers older than 1.98 do not
+// recognize `qnx`.
+//
+// Linux/ELF: https://www.exploit-db.com/papers/13234
+//
+// macOS: https://blog.timac.org/2016/0716-constructor-and-destructor-attributes/
+//
+// Why .CRT$XCU on Windows? https://www.cnblogs.com/sunkang/archive/2011/05/24/2055635.html
+// 'I'=C init, 'C'=C++ init, 'P'=Pre-terminators and 'T'=Terminators
+#[cfg(all(
+    not(target_family = "wasm"),
+    any(
+        target_os = "linux",
+        target_os = "android",
+        target_os = "dragonfly",
+        target_os = "freebsd",
+        target_os = "haiku",
+        target_os = "illumos",
+        target_os = "netbsd",
+        target_os = "nto",
+        target_os = "qnx",
+        target_os = "openbsd",
+        target_os = "redox",
+        target_os = "vxworks",
+        target_os = "none",
+    )
+))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __submit_ctor {
+    ($($used:tt)+) => {
+        $($used)+
+        #[link_section = ".init_array"]
+        static __CTOR: unsafe extern "C" fn() = __ctor;
+    };
+}
+
+#[cfg(target_family = "wasm")]
+#[rustversion::any(all(stable, since(1.85)), since(2024-12-18))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __submit_ctor {
+    ($($used:tt)+) => {
+        $($used)+
+        #[link_section = ".init_array"]
+        static __CTOR: unsafe extern "C" fn() = __ctor;
+    };
+}
+
+#[cfg(target_family = "wasm")]
+#[rustversion::not(any(all(stable, since(1.85)), since(2024-12-18)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __submit_ctor {
+    ($($used:tt)+) => {
+        $($used)+
+        static __CTOR: unsafe extern "C" fn() = __ctor;
+    };
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __submit_ctor {
+    ($($used:tt)+) => {
+        $($used)+
+        #[link_section = "__DATA,__mod_init_func,mod_init_funcs"]
+        static __CTOR: unsafe extern "C" fn() = __ctor;
+    };
+}
+
+#[cfg(windows)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __submit_ctor {
+    ($($used:tt)+) => {
+        $($used)+
+        #[link_section = ".CRT$XCU"]
+        static __CTOR: unsafe extern "C" fn() = __ctor;
+    };
+}
+
+#[cfg(not(any(
+    target_family = "wasm",
+    windows,
+    target_os = "macos",
+    target_os = "ios",
+    target_os = "linux",
+    target_os = "android",
+    target_os = "dragonfly",
+    target_os = "freebsd",
+    target_os = "haiku",
+    target_os = "illumos",
+    target_os = "netbsd",
+    target_os = "nto",
+    target_os = "qnx",
+    target_os = "openbsd",
+    target_os = "redox",
+    target_os = "vxworks",
+    target_os = "none",
+)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __submit_ctor {
+    ($($used:tt)+) => {
+        $($used)+
+        static __CTOR: unsafe extern "C" fn() = __ctor;
     };
 }
