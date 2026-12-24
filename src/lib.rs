@@ -623,10 +623,6 @@ macro_rules! __do_submit_ctor {
 
 // Not public API.
 #[cfg(not(any(
-    target_family = "wasm",
-    windows,
-    target_os = "macos",
-    target_os = "ios",
     target_os = "linux",
     target_os = "android",
     target_os = "dragonfly",
@@ -640,6 +636,10 @@ macro_rules! __do_submit_ctor {
     target_os = "redox",
     target_os = "vxworks",
     target_os = "none",
+    target_family = "wasm",
+    target_os = "macos",
+    target_os = "ios",
+    windows,
 )))]
 #[doc(hidden)]
 #[macro_export]
