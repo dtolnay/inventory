@@ -595,7 +595,13 @@ macro_rules! __do_submit_ctor {
 }
 
 // Not public API.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(
+    target_os = "macos",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos",
+))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __do_submit_ctor {
@@ -639,6 +645,9 @@ macro_rules! __do_submit_ctor {
     target_family = "wasm",
     target_os = "macos",
     target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos",
     windows,
 )))]
 #[doc(hidden)]
