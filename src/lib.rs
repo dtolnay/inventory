@@ -569,6 +569,7 @@ macro_rules! __do_submit_ctor {
     };
 }
 
+// Not public API.
 #[cfg(target_family = "wasm")]
 #[rustversion::any(all(stable, since(1.85)), since(2024-12-18))]
 #[doc(hidden)]
@@ -581,6 +582,7 @@ macro_rules! __do_submit_ctor {
     };
 }
 
+// Not public API.
 #[cfg(target_family = "wasm")]
 #[rustversion::not(any(all(stable, since(1.85)), since(2024-12-18)))]
 #[doc(hidden)]
@@ -592,6 +594,7 @@ macro_rules! __do_submit_ctor {
     };
 }
 
+// Not public API.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 #[doc(hidden)]
 #[macro_export]
@@ -604,6 +607,7 @@ macro_rules! __do_submit_ctor {
     };
 }
 
+// Not public API.
 #[cfg(windows)]
 #[doc(hidden)]
 #[macro_export]
@@ -617,6 +621,7 @@ macro_rules! __do_submit_ctor {
     };
 }
 
+// Not public API.
 #[cfg(not(any(
     target_family = "wasm",
     windows,
