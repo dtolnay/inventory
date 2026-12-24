@@ -147,7 +147,7 @@
 //! }
 //! ```
 
-#![doc(html_root_url = "https://docs.rs/inventory/0.3.28")]
+#![doc(html_root_url = "https://docs.rs/inventory/0.3.29")]
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
 #![allow(
